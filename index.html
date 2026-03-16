@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Code Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #E8A87C;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+
+    /* Decorative blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    body::before {
+      width: 380px;
+      height: 380px;
+      background: #FF6B35;
+      top: -100px;
+      right: -80px;
+    }
+    body::after {
+      width: 280px;
+      height: 280px;
+      background: #7EC8C8;
+      bottom: -60px;
+      left: -60px;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* Top label pill */
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.35);
+      backdrop-filter: blur(6px);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .top-pill .dot {
+      width: 7px;
+      height: 7px;
+      background: #F5C842;
+      border-radius: 50%;
+    }
+
+    /* Main card */
+    .card {
+      background: #FFF8F2;
+      border-radius: 24px;
+      box-shadow: 0 8px 40px rgba(180, 80, 20, 0.18), 0 2px 8px rgba(0,0,0,0.06);
+      padding: 40px 36px;
+    }
+
+    .card-header {
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #2D2020;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    h1 span {
+      color: #FF6B35;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: #8C7B72;
+    }
+
+    /* Input group */
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #5A4A44;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    label .icon {
+      width: 18px;
+      height: 18px;
+      background: #7EC8C8;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    label .icon svg {
+      width: 10px;
+      height: 10px;
+      fill: #fff;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 16px;
+      background: #fff;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #2D2020;
+      outline: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder {
+      color: #C4B5AE;
+      font-weight: 400;
+    }
+
+    input:focus {
+      border-color: #7EC8C8;
+      box-shadow: 0 0 0 4px rgba(126, 200, 200, 0.18);
+    }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      padding: 14px;
+      background: #7EC8C8;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(126, 200, 200, 0.45);
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn-generate:hover {
+      background: #62b5b5;
+      box-shadow: 0 6px 20px rgba(126, 200, 200, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-generate:active {
+      transform: translateY(0);
+    }
+
+    /* QR result section */
+    .qr-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 32px;
+      padding-top: 28px;
+      border-top: 2px dashed #F0E0D4;
+    }
+
+    .qr-section.visible {
+      display: flex;
+    }
+
+    .qr-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #8C7B72;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .qr-frame {
+      background: #fff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 24px rgba(180, 80, 20, 0.12);
+      position: relative;
+    }
+
+    /* Corner accents */
+    .qr-frame::before, .qr-frame::after {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+    }
+    .qr-frame::before {
+      top: 8px;
+      left: 8px;
+      border-top: 3px solid #FF6B35;
+      border-left: 3px solid #FF6B35;
+    }
+    .qr-frame::after {
+      bottom: 8px;
+      right: 8px;
+      border-bottom: 3px solid #7EC8C8;
+      border-right: 3px solid #7EC8C8;
+    }
+
+    #qr-canvas {
+      display: block;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #qr-canvas img, #qr-canvas canvas {
+      display: block;
+      border-radius: 10px;
+    }
+
+    /* URL chip */
+    .qr-url-wrap {
+      margin-top: 18px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      width: 100%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .qr-url-title {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #C4B5AE;
+      margin-bottom: 3px;
+    }
+
+    .qr-url {
+      font-size: 0.73rem;
+      color: #8C7B72;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    /* Download button */
+    .btn-download {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      background: #FF6B35;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(255, 107, 53, 0.38);
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn-download:hover {
+      background: #e85c28;
+      transform: translateY(-1px);
+    }
+
+    .btn-download:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="top-pill">
+      <span class="dot"></span>
+      QR Link Builder
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h1>Generate your<br><span>QR Code</span></h1>
+        <p class="subtitle">Fill in the details below — we'll build the link and wrap it in a QR code for you.</p>
+      </div>
+
+      <form id="qr-form" autocomplete="off">
+        <div class="input-group">
+          <label for="name">
+            <span class="icon">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+            </span>
+            Name
+          </label>
+          <input type="text" id="name" placeholder="e.g. Jane Smith" required>
+        </div>
+
+        <div class="input-group">
+          <label for="email">
+            <span class="icon">
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+            </span>
+            Email
+          </label>
+          <input type="email" id="email" placeholder="e.g. jane@example.com" required>
+        </div>
+
+        <button type="submit" class="btn-generate">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h2v2h-2zM18 14h3M14 18h2M18 18h3M20 14v3"/>
+          </svg>
+          Generate QR Code
+        </button>
+      </form>
+
+      <div class="qr-section" id="qr-section">
+        <p class="qr-label">Your QR Code is ready</p>
+        <div class="qr-frame">
+          <div id="qr-canvas"></div>
+        </div>
+
+        <div class="qr-url-wrap">
+          <p class="qr-url-title">Encoded URL</p>
+          <p class="qr-url" id="qr-url"></p>
+        </div>
+
+        <button class="btn-download" id="download-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download PNG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://wkf.ms/3P36tN0";
+    let qrInstance = null;
+
+    document.getElementById("qr-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      const url = `${BASE_URL}?Name=${encodeURIComponent(name)}&lead_email=${encodeURIComponent(email)}`;
+
+      const container = document.getElementById("qr-canvas");
+      container.innerHTML = "";
+
+      if (qrInstance) {
+        qrInstance.clear();
+        qrInstance = null;
+      }
+
+      qrInstance = new QRCode(container, {
+        text: url,
+        width: 220,
+        height: 220,
+        colorDark: "#2D2020",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+
+      document.getElementById("qr-url").textContent = url;
+      document.getElementById("qr-section").classList.add("visible");
+    });
+
+    document.getElementById("download-btn").addEventListener("click", function () {
+      const img = document.querySelector("#qr-canvas img");
+      if (!img) return;
+
+      const name = document.getElementById("name").value.trim() || "qr-code";
+      const link = document.createElement("a");
+      link.href = img.src;
+      link.download = `qr-${name.replace(/\s+/g, "-").toLowerCase()}.png`;
+      link.click();
+    });
+  </script>
+</body>
+</html>
